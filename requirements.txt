@@ -1,0 +1,7 @@
+ollama
+chromadb
+pymupdf
+sentence-transformers
+streamlit
+python-dotenv
+numpy
