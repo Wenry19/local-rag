@@ -26,11 +26,23 @@ class VectorStore:
 
         embeddings = self.embedding_model.encode(texts)
 
-        # TODO: make the index generation more robust and intelligent
+        # IDs generation
 
-        ids = [f"chunk_{i}" for i in range(len(chunks))]
+        ids = []
 
-        # TODO: what if we want to delete documents from the database?
+        document_chunk_indices = {}
+
+        for chunk in chunks:
+            document_name = chunk["metadata"]["source"]
+
+            if document_name not in document_chunk_indices:
+                document_chunk_indices[document_name] = 0
+
+            chunk_index = document_chunk_indices[document_name]
+
+            ids.append(f"{document_name}_chunk_{chunk_index}")
+
+            document_chunk_indices[document_name] += 1
 
         self.collection.upsert(
             ids=ids,
@@ -62,5 +74,3 @@ if __name__ == "__main__":
 
     vector_store = VectorStore()
     vector_store.add_documents(chunks)
-
-# TODO: add visualization of ChromaDB database
