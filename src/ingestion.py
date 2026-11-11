@@ -64,24 +64,3 @@ def ingest_pdfs(pdf_directory, chunk_size=500, overlap=50):
         print(f"  Generated {len(chunks)} chunks")
 
     return all_chunks
-
-if __name__ == "__main__":
-
-    # For testing purposes
-
-    chunks = ingest_pdfs(pdf_directory="data/raw",
-                         chunk_size=100,
-                         overlap=10)
-
-    print(f"\nTotal chunks: {len(chunks)}")
-
-    if chunks:
-        print("\nExample chunk 1:")
-        print(chunks[0]["text"])
-        print("\nMetadata:")
-        print(chunks[0]["metadata"])
-        print("------")
-        print("\nExample chunk 2:")
-        print(chunks[1]["text"])
-        print("\nMetadata:")
-        print(chunks[1]["metadata"])

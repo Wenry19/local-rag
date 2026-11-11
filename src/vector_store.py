@@ -6,15 +6,27 @@ from src.ingestion import ingest_pdfs
 
 class VectorStore:
 
-    def __init__(self, db_path="chroma_db", collection_name="my_collection"):
+    def __init__(self, db_path="chroma_db"):
         self.client = chromadb.PersistentClient(path=db_path)
-
-        self.collection = self.client.get_or_create_collection(
-            name=collection_name,
-            metadata={"hnsw:space": "cosine"}
-        )
-
         self.embedding_model = EmbeddingModel()
+
+    def check_if_collection_exists(self, collection_name):
+        return collection_name in [
+            collection.name for collection in self.client.list_collections()
+        ]
+
+    def load_collection(self, collection_name):
+        self.collection = self.client.get_collection(name=collection_name)
+
+    def create_collection(self, collection_name="my_collection", chunk_size=500, chunk_overlap=50):
+        self.collection = self.client.create_collection(
+            name=collection_name,
+            metadata={
+                "hnsw:space": "cosine",
+                "chunk_size": chunk_size,
+                "chunk_overlap": chunk_overlap
+            }
+        )
 
     def add_documents(self, chunks):
         if not chunks:
@@ -64,13 +76,3 @@ class VectorStore:
         )
 
         return results
-
-
-if __name__ == "__main__":
-
-    # For testing purposes
-
-    chunks = ingest_pdfs("data/raw")
-
-    vector_store = VectorStore()
-    vector_store.add_documents(chunks)
