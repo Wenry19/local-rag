@@ -3,7 +3,8 @@ from pathlib import Path
 import ollama
 
 from src.ingestion import ingest_pdfs
-from src.vector_store import VectorStore
+from ui.resources import get_vector_store,\
+                         get_chroma_client
 
 def instructions_config():
 
@@ -22,97 +23,111 @@ def knowledge_base_config():
     
     st.sidebar.header("Knowledge Base")
 
-    files_directory = st.sidebar.text_input(
-        "Files directory",
-        value="data/raw"
+    client = get_chroma_client()
+    existing_collections = [
+        collection.name for collection in client.list_collections()
+    ]
+
+    options = existing_collections + ["Create new collection"]
+
+    selected_collection = st.sidebar.selectbox(
+        "ChromaDB collection",
+        options=options
     )
 
-    collection_name = st.sidebar.text_input(
-        "ChromaDB collection name",
-        value="my_collection"
-    )
+    if selected_collection == "Create new collection":
 
-    chunk_size = st.sidebar.number_input(
-        "Chunk size (words)",
-        min_value=100,
-        max_value=2000,
-        value=500,
-        step=50
-    )
+        collection_name = st.sidebar.text_input(
+            "New collection name",
+            value="my_collection"
+        )
 
-    chunk_overlap = st.sidebar.number_input(
-        "Chunk overlap (words)",
-        min_value=0,
-        max_value=500,
-        value=50,
-        step=10
-    )
+        if not collection_name.strip():
+            st.sidebar.error("Please provide a collection name.")
 
-    if st.sidebar.button("Update Knowledge Base", use_container_width=True):
-    
+        files_directory = st.sidebar.text_input(
+            "Files directory",
+            value="data/raw"
+        )
+
         if not Path(files_directory).is_dir():
             st.sidebar.error("Directory does not exist.")
 
-        elif not collection_name.strip():
-            st.sidebar.error("Please provide a collection name.")
+        chunk_size = st.sidebar.number_input(
+            "Chunk size (words)",
+            min_value=100,
+            max_value=2000,
+            value=500,
+            step=50
+        )
 
+        chunk_overlap = st.sidebar.number_input(
+            "Chunk overlap (words)",
+            min_value=0,
+            max_value=500,
+            value=50,
+            step=10
+        )
+    
+    else:
+        collection_name = selected_collection
+
+    # create/load collection
+
+    if st.sidebar.button("Create/Load Knowledge Base", use_container_width=True):
+    
+        if collection_name in existing_collections:
+            with st.spinner("Loading ChromaDB..."):
+                # collection already exists
+                vector_store = get_vector_store(collection_name)
+        
         else:
-            with st.spinner("Processing files and updating ChromaDB..."):
+            # create collection and add documents to it
+            with st.spinner("Creating ChromaDB..."):
 
-                try:
-                    vector_store = VectorStore()
+                client.create_collection(
+                    name=collection_name,
+                    metadata={
+                        "hnsw:space": "cosine",
+                        "chunk_size": chunk_size,
+                        "chunk_overlap": chunk_overlap
+                    }
+                )
 
-                    if vector_store.check_if_collection_exists(collection_name):
-                        vector_store.load_collection(collection_name)
-                    else:
-                        vector_store.create_collection(
-                            collection_name=collection_name,
-                            chunk_size=chunk_size,
-                            chunk_overlap=chunk_overlap
-                        )
+                vector_store = get_vector_store(collection_name)
 
-                    # Check chunking configuration
-                    stored_metadata = vector_store.collection.metadata
+                chunks = ingest_pdfs(
+                    files_directory,
+                    chunk_size=chunk_size,
+                    overlap=chunk_overlap
+                )
 
-                    stored_chunk_size = stored_metadata.get("chunk_size")
-                    stored_chunk_overlap = stored_metadata.get("chunk_overlap")
+                if not chunks:
+                    st.sidebar.warning("No chunks found.")
+                else:
+                    vector_store.add_chunks(chunks)
+                    st.sidebar.success(
+                        f"Successfully indexed {len(chunks)} chunks!"
+                    )
 
-                    if (stored_chunk_size != chunk_size or
-                        stored_chunk_overlap != chunk_overlap):
+        st.session_state.database_loaded = True
+        st.session_state.vector_store = vector_store
+        st.rerun()
 
-                        st.sidebar.error(
-                            f"The selected chunking configuration differs from the "
-                            f"existing collection.\n\n"
-                            f"**Stored:** {stored_chunk_size} / {stored_chunk_overlap}\n\n"
-                            f"**Selected:** {chunk_size} / {chunk_overlap}\n\n"
-                            "Continuing may result in inconsistent chunking strategies. "
-                            "Consider clearing the collection first."
-                        )
+def retrieval_config():
 
-                    else:
+    st.sidebar.header("Retrieval")
 
-                        chunks = ingest_pdfs(
-                            files_directory,
-                            chunk_size=chunk_size,
-                            overlap=chunk_overlap
-                        )
-
-                        if not chunks:
-                            st.sidebar.warning("No chunks found.")
-                        else:
-                            vector_store.add_documents(chunks)
-                            st.sidebar.success(
-                                f"Successfully indexed {len(chunks)} chunks!"
-                            )
-
-                except Exception as e:
-                    st.sidebar.error(f"An error occurred: {e}")
+    num_retrieved_chunks = st.sidebar.number_input(
+            "Number of retrieved chunks",
+            min_value=1,
+            max_value=20,
+            value=5,
+            step=1
+        )
 
     return {
-        "files_directory": files_directory,
-        "collection_name": collection_name,
-        "chunk_size": chunk_size,
-        "chunk_overlap": chunk_overlap
+        "num_retrieved_chunks": num_retrieved_chunks
     }
 
 def model_config():
@@ -155,12 +170,14 @@ def render_sidebar():
 
     instructions_dict = instructions_config()
     st.sidebar.divider()
-    knowledge_base_dict = knowledge_base_config()
+    knowledge_base_config()
+    st.sidebar.divider()
+    retrieval_dict = retrieval_config()
     st.sidebar.divider()
     model_dict = model_config()
 
     return {
         "instructions_dict": instructions_dict,
-        "knowledge_base_dict": knowledge_base_dict,
+        "retrieval_dict": retrieval_dict,
         "model_dict": model_dict
     }

@@ -2,7 +2,6 @@
 import pymupdf
 from pathlib import Path
 
-
 def extract_pdf_pages(pdf_path):
     """Extract text from a PDF, preserving page numbers."""
     document = pymupdf.open(pdf_path)
@@ -20,7 +19,6 @@ def extract_pdf_pages(pdf_path):
             })
 
     return pages
-
 
 def chunk_pages(pages, chunk_size=500, overlap=50):
     """Split extracted page text into overlapping word chunks."""
@@ -47,7 +45,6 @@ def chunk_pages(pages, chunk_size=500, overlap=50):
 
     return chunks
 
-
 def ingest_pdfs(pdf_directory, chunk_size=500, overlap=50):
     """Extract and chunk all PDFs in a directory."""
     all_chunks = []
@@ -55,8 +52,7 @@ def ingest_pdfs(pdf_directory, chunk_size=500, overlap=50):
     for pdf_path in Path(pdf_directory).glob("*.pdf"):
         print(f"Processing {pdf_path.name}...")
 
-        pages = extract_pdf_pages(pdf_path)
-        chunks = chunk_pages(pages, chunk_size, overlap)
+        pages, chunks = ingest_pdf(pdf_path, chunk_size, overlap)
 
         all_chunks.extend(chunks)
 
@@ -64,3 +60,9 @@ def ingest_pdfs(pdf_directory, chunk_size=500, overlap=50):
         print(f"  Generated {len(chunks)} chunks")
 
     return all_chunks
+
+def ingest_pdf(pdf_path, chunk_size=500, overlap=50):
+    """Extract pages and chunk a PDF."""
+    pages = extract_pdf_pages(pdf_path)
+    chunks = chunk_pages(pages, chunk_size, overlap)
+    return pages, chunks

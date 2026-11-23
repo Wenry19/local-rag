@@ -19,17 +19,25 @@ def main():
     # Sidebar configuration
     config = render_sidebar()
 
-    # Main interface
-    tab_chat, tab_knowledge = st.tabs([
-        "💬 RAG Chat",
-        "🗄️ Knowledge Base"
-    ])
+    if "database_loaded" not in st.session_state:
+        st.session_state.database_loaded = False
+    if "vector_store" not in st.session_state:
+        st.session_state.vector_store = None
 
-    with tab_chat:
-        render_chat(config)
+    if not st.session_state.database_loaded:
+        st.info("Please load a ChromaDB database using the sidebar to start interacting with the application.")
+    else:
+        # Main interface
+        tab_chat, tab_knowledge = st.tabs([
+            "💬 RAG Chat",
+            "🗄️ Knowledge Base"
+        ])
 
-    with tab_knowledge:
-        render_knowledge_base(config)
+        with tab_chat:
+            render_chat(config)
+
+        with tab_knowledge:
+            render_knowledge_base(config)
 
 if __name__ == "__main__":
     main()
