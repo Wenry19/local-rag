@@ -16,13 +16,13 @@ def main():
     st.title("Local RAG")
     st.caption("Ask questions about your local knowledge base.")
 
-    # Sidebar configuration
-    config = render_sidebar()
-
     if "database_loaded" not in st.session_state:
         st.session_state.database_loaded = False
     if "vector_store" not in st.session_state:
         st.session_state.vector_store = None
+
+    # Sidebar configuration
+    config = render_sidebar()
 
     if not st.session_state.database_loaded:
         st.info("Please load a ChromaDB database using the sidebar to start interacting with the application.")

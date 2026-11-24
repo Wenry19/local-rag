@@ -34,6 +34,9 @@ def query(vector_store, model_name, num_retrieved_chunks, instructions):
 
     st.header("Ask a question")
 
+    collection_name = st.session_state.vector_store.collection.name
+    st.info(f"Using knowledge base: **{collection_name}**")
+
     query = st.text_area(
         "Your question",
         placeholder="For example: What is the main contribution of the Transformer architecture?",

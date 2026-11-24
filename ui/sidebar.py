@@ -30,9 +30,18 @@ def knowledge_base_config():
 
     options = existing_collections + ["Create new collection"]
 
+    vector_store = st.session_state.vector_store
+    default_option = (
+        vector_store.collection.name
+        if vector_store is not None
+        else None
+    )
+
     selected_collection = st.sidebar.selectbox(
         "ChromaDB collection",
-        options=options
+        options=options,
+        index=options.index(default_option)
+            if default_option in options else 0
     )
 
     if selected_collection == "Create new collection":
