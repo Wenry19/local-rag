@@ -77,6 +77,7 @@ def query(vector_store, model_name, num_retrieved_chunks, instructions):
                 st.error("The selected knowledge base is empty.")
 
             else:
+                # Retrieve relevant documents
                 with st.spinner("Retrieving relevant documents..."):
                     search_results = vector_store.search(
                         query,

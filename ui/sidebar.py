@@ -143,12 +143,9 @@ def model_config():
 
     if model_names:
 
-        default_model = model_names[0]
-
         model_name = st.sidebar.selectbox(
             "Ollama model",
-            options=model_names,
-            index=model_names.index(default_model)
+            options=model_names
         )
 
         st.session_state.model_name = model_name
