@@ -4,96 +4,43 @@ from pathlib import Path
 from ui.resources import get_vector_store
 from src.ingestion import ingest_pdf
 
-def display_knowledge_base_stats(vector_store):
+def get_existing_documents(vector_store):
+    all_data = vector_store.collection.get(
+        include=["metadatas"]
+    )
 
-    st.header("Knowledge Base Statistics")
+    existing_documents = sorted({
+        metadata["source"]
+        for metadata in all_data["metadatas"]
+        if metadata and "source" in metadata
+    })
 
-    collection_name = vector_store.collection.name
-    total_chunks = vector_store.collection.count()
+    return existing_documents
 
-    metadata = vector_store.collection.metadata
-    chunk_size = metadata["chunk_size"]
-    chunk_overlap = metadata["chunk_overlap"]
+def check_new_documents(existing_documents):
 
-    col1, col2 = st.columns(2)
-
-    col1.metric("Collection", collection_name)
-    col2.metric("Total chunks", total_chunks)
+    new_documents = []
     
-    col3, col4 = st.columns(2)
+    files_directory = st.text_input(
+        "Files directory",
+        value="data/raw"
+    )
 
-    col3.metric("Chunk size", chunk_size)
-    col4.metric("Chunk overlap", chunk_overlap)
-    
-    return vector_store
-
-def update_konwledge_base(vector_store, existing_documents):
-
-    st.header("Update Knowledge Base")
-
-    new_documents = check_new_documents(existing_documents)
-
-    if new_documents:
-        st.info(
-            "New documents detected:\n\n" +
-            "\n".join(f"- {doc}" for doc in new_documents)
-        )
+    if not Path(files_directory).is_dir():
+        st.sidebar.error("Directory does not exist.")
     else:
-        st.success("Your knowledge base is up to date.")
+        new_documents = [ # TODO: only pdf?
+            doc
+            for doc in Path(files_directory).glob("*.pdf")
+            if doc.name not in existing_documents
+        ]
 
-    # Retrieve the existing chunking configuration
-    metadata = vector_store.collection.metadata
-    chunk_size = metadata["chunk_size"]
-    chunk_overlap = metadata["chunk_overlap"]
-
-    st.caption(
-        f"Chunk size: {chunk_size} | Chunk overlap: {chunk_overlap}"
-    )
-
-    if st.button(
-        "Update database with new files",
-        type="secondary"
-    ):
-        with st.spinner("Processing new documents..."):
-
-            new_chunks = []
-
-            for document in new_documents:
-                _, chunks = ingest_pdf(
-                    document,
-                    chunk_size=chunk_size,
-                    overlap=chunk_overlap
-                )
-
-                new_chunks.extend(chunks)
-
-            if not new_chunks:
-                st.warning("No chunks were extracted from the new documents.")
-
-            else:
-                vector_store.add_chunks(new_chunks)
-
-                st.success(
-                    f"Successfully added {len(new_documents)} documents "
-                    f"({len(new_chunks)} chunks) to the knowledge base!"
-                )
-
-                st.rerun()
- 
-def filter_documents(vector_store, documents):
-    st.header("Knowledge Base Explorer")
-    collection = vector_store.collection
-    selected_document = st.selectbox(
-        "Filter by document",
-        ["All documents"] + documents
-    )
-    delete_entire_document(collection, selected_document)
-    display_chunks(collection, selected_document)
+    return new_documents
 
 def delete_entire_document(collection, selected_document):
     if selected_document != "All documents":
     
-        st.warning(
+        st.info(
             f"Selected document: {selected_document}"
         )
 
@@ -190,7 +137,38 @@ def display_chunks(collection, selected_document):
                 collection.delete(ids=[chunk_id])
                 st.success("Chunk deleted!")
                 st.rerun()
+
+def display_knowledge_base_stats(vector_store):
+
+    st.header("Knowledge Base Statistics")
+
+    collection_name = vector_store.collection.name
+    total_chunks = vector_store.collection.count()
+
+    metadata = vector_store.collection.metadata
+    chunk_size = metadata["chunk_size"]
+    chunk_overlap = metadata["chunk_overlap"]
+
+    col1, col2 = st.columns(2)
+
+    col1.metric("Collection", collection_name)
+    col2.metric("Total chunks", total_chunks)
     
+    col3, col4 = st.columns(2)
+
+    col3.metric("Chunk size", chunk_size)
+    col4.metric("Chunk overlap", chunk_overlap)
+
+def filter_documents(vector_store, documents):
+    st.header("Knowledge Base Explorer")
+    collection = vector_store.collection
+    selected_document = st.selectbox(
+        "Filter by document",
+        ["All documents"] + documents
+    )
+    delete_entire_document(collection, selected_document)
+    display_chunks(collection, selected_document)
+   
 def semantic_search(vector_store, num_retrieved_chunks):
 
     st.header("Semantic Search")
@@ -224,7 +202,60 @@ def semantic_search(vector_store, num_retrieved_chunks):
                 st.write(f"**Cosine distance:** {distance:.4f}")
 
                 st.write(document)
-    
+
+def update_konwledge_base(vector_store, existing_documents):
+
+    st.header("Update Knowledge Base")
+
+    new_documents = check_new_documents(existing_documents)
+
+    if new_documents:
+        st.info(
+            "New documents detected:\n\n" +
+            "\n".join(f"- {doc}" for doc in new_documents)
+        )
+    else:
+        st.success("Your knowledge base is up to date.")
+
+    # Retrieve the existing chunking configuration
+    metadata = vector_store.collection.metadata
+    chunk_size = metadata["chunk_size"]
+    chunk_overlap = metadata["chunk_overlap"]
+
+    st.caption(
+        f"Chunk size: {chunk_size} | Chunk overlap: {chunk_overlap}"
+    )
+
+    if st.button(
+        "Update database with new files",
+        type="secondary"
+    ):
+        with st.spinner("Processing new documents..."):
+
+            new_chunks = []
+
+            for document in new_documents:
+                _, chunks = ingest_pdf(
+                    document,
+                    chunk_size=chunk_size,
+                    overlap=chunk_overlap
+                )
+
+                new_chunks.extend(chunks)
+
+            if not new_chunks:
+                st.warning("No chunks were extracted from the new documents.")
+
+            else:
+                vector_store.add_chunks(new_chunks)
+
+                st.success(
+                    f"Successfully added {len(new_documents)} documents "
+                    f"({len(new_chunks)} chunks) to the knowledge base!"
+                )
+
+                st.rerun()
+ 
 def danger_zone(vector_store):
 
     total_count = vector_store.collection.count()
@@ -243,9 +274,9 @@ def danger_zone(vector_store):
             type="secondary",
             key="delete_collection"
         ):
-            st.session_state["pending_delete_all"] = collection_name
+            st.session_state["pending_delete_collection"] = collection_name
 
-        if st.session_state.get("pending_delete_all") == collection_name:
+        if st.session_state.get("pending_delete_collection") == collection_name:
 
             st.error("Are you sure? This operation cannot be undone.")
 
@@ -255,16 +286,16 @@ def danger_zone(vector_store):
                 if st.button(
                     "Confirm: Delete collection",
                     type="primary",
-                    key="confirm_delete_all"
+                    key="confirm_delete_collection"
                 ):
 
                     vector_store.client.delete_collection(
                         name=collection_name
                     )
 
-                    del st.session_state["pending_delete_all"]
+                    del st.session_state["pending_delete_collection"]
 
-                    st.session_state.database_loaded = False
+                    st.session_state.vector_store = None
 
                     get_vector_store.clear() # clear cache
 
@@ -274,45 +305,12 @@ def danger_zone(vector_store):
             with col_cancel:
                 if st.button(
                     "Cancel",
-                    key="cancel_delete_all"
+                    key="cancel_delete_collection"
                 ):
-                    del st.session_state["pending_delete_all"]
+                    del st.session_state["pending_delete_collection"]
                     st.rerun()
 
-def get_existing_documents(vector_store):
-    all_data = vector_store.collection.get(
-        include=["metadatas"]
-    )
-
-    existing_documents = sorted({
-        metadata["source"]
-        for metadata in all_data["metadatas"]
-        if metadata and "source" in metadata
-    })
-
-    return existing_documents
-
-def check_new_documents(existing_documents):
-
-    new_documents = []
-    
-    files_directory = st.text_input(
-        "Files directory",
-        value="data/raw"
-    )
-
-    if not Path(files_directory).is_dir():
-        st.sidebar.error("Directory does not exist.")
-    else:
-        new_documents = [ # TODO: only pdf?
-            doc
-            for doc in Path(files_directory).glob("*.pdf")
-            if doc.name not in existing_documents
-        ]
-
-    return new_documents
-
-def render_knowledge_base(config):
+def render_knowledge_base():
 
     vector_store = st.session_state.vector_store
 
@@ -325,16 +323,22 @@ def render_knowledge_base(config):
         existing_documents = get_existing_documents(vector_store)
 
         st.divider()
-        filter_documents(vector_store, existing_documents)
+        filter_documents(
+            vector_store,
+            existing_documents
+        )
 
         st.divider()
         semantic_search(
             vector_store,
-            num_retrieved_chunks=config["retrieval_dict"]["num_retrieved_chunks"]
+            st.session_state.num_retrieved_chunks
         )
 
         st.divider()
-        update_konwledge_base(vector_store, existing_documents)
+        update_konwledge_base(
+            vector_store,
+            existing_documents
+        )
 
         st.divider()
         danger_zone(vector_store)

@@ -15,13 +15,13 @@ def instructions_config():
         value="config/instructions.md"
     )
 
-    return {
-        "instructions_file": instructions_file
-    }
+    st.session_state.instructions_file = instructions_file
 
 def knowledge_base_config():
     
     st.sidebar.header("Knowledge Base")
+
+    # select collection
 
     client = get_chroma_client()
     existing_collections = [
@@ -30,18 +30,9 @@ def knowledge_base_config():
 
     options = existing_collections + ["Create new collection"]
 
-    vector_store = st.session_state.vector_store
-    default_option = (
-        vector_store.collection.name
-        if vector_store is not None
-        else None
-    )
-
     selected_collection = st.sidebar.selectbox(
         "ChromaDB collection",
-        options=options,
-        index=options.index(default_option)
-            if default_option in options else 0
+        options=options
     )
 
     if selected_collection == "Create new collection":
@@ -119,9 +110,7 @@ def knowledge_base_config():
                         f"Successfully indexed {len(chunks)} chunks!"
                     )
 
-        st.session_state.database_loaded = True
         st.session_state.vector_store = vector_store
-        st.rerun()
 
 def retrieval_config():
 
@@ -135,9 +124,7 @@ def retrieval_config():
             step=1
         )
 
-    return {
-        "num_retrieved_chunks": num_retrieved_chunks
-    }
+    st.session_state.num_retrieved_chunks = num_retrieved_chunks
 
 def model_config():
 
@@ -164,29 +151,17 @@ def model_config():
             index=model_names.index(default_model)
         )
 
+        st.session_state.model_name = model_name
+
     else:
         st.sidebar.warning("Could not retrieve Ollama models.")
 
-        model_name = st.sidebar.text_input(
-            "Ollama model name"
-        )
-
-    return {
-        "model_name": model_name
-    }
-
 def render_sidebar():
 
-    instructions_dict = instructions_config()
+    instructions_config()
     st.sidebar.divider()
     knowledge_base_config()
     st.sidebar.divider()
-    retrieval_dict = retrieval_config()
+    retrieval_config()
     st.sidebar.divider()
-    model_dict = model_config()
-
-    return {
-        "instructions_dict": instructions_dict,
-        "retrieval_dict": retrieval_dict,
-        "model_dict": model_dict
-    }
+    model_config()

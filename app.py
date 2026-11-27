@@ -16,16 +16,18 @@ def main():
     st.title("Local RAG")
     st.caption("Ask questions about your local knowledge base.")
 
-    if "database_loaded" not in st.session_state:
-        st.session_state.database_loaded = False
     if "vector_store" not in st.session_state:
         st.session_state.vector_store = None
+    if "model_name" not in st.session_state:
+        st.session_state.model_name = None
 
     # Sidebar configuration
-    config = render_sidebar()
+    render_sidebar()
 
-    if not st.session_state.database_loaded:
-        st.info("Please load a ChromaDB database using the sidebar to start interacting with the application.")
+    if not st.session_state.vector_store:
+        st.info("Please load a ChromaDB database using the sidebar to start using the application.")
+    elif not st.session_state.model_name:
+        st.info("Please select an Ollama model from the sidebar to start using the application.")
     else:
         # Main interface
         tab_chat, tab_knowledge = st.tabs([
@@ -34,10 +36,10 @@ def main():
         ])
 
         with tab_chat:
-            render_chat(config)
+            render_chat()
 
         with tab_knowledge:
-            render_knowledge_base(config)
+            render_knowledge_base()
 
 if __name__ == "__main__":
     main()
