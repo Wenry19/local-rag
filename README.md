@@ -22,10 +22,13 @@ curl -fsSL https://ollama.com/install.sh | sh
 ollama pull qwen2.5:3b
 
 # Note: Qwen 2.5 3B is a lightweight starting point.
-# You can choose other models with different sizes and capabilities depending on your available RAM and GPU resources.
-# Larger models can provide better results but generally require more computational resources.
+# You can choose other models with different sizes and capabilities
+# depending on your available RAM and GPU resources.
+# Larger models can provide better results but generally
+# require more computational resources.
 
-# Important: Make sure you are in the root directory of the cloned repository before proceeding with the following steps.
+# Important: Make sure you are in the root directory of the cloned repository
+# before proceeding with the following steps.
 
 # 3. Create and activate virtual environment.
 python3 -m venv .venv
@@ -57,8 +60,6 @@ For this use case, we'll use the following research papers:
 ### 2. Create your own ChromaDB collection
 
 Now that our documents are ready to be ingested and stored in ChromaDB, let's create our knowledge base using the Streamlit GUI.
-
-When you launch the application, you should see something similar to the following:
 
 ![Create collection](docs/gifs/1_create_knowledge_base.gif)
 
