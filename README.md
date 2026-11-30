@@ -21,7 +21,9 @@ curl -fsSL https://ollama.com/install.sh | sh
 # 2. Download an LLM using ollama.
 ollama pull qwen2.5:3b
 
-# Note: Qwen 2.5 3B is a lightweight starting point. You can choose other models with different sizes and capabilities depending on your available RAM and GPU resources. Larger models can provide better results but generally require more computational resources.
+# Note: Qwen 2.5 3B is a lightweight starting point.
+# You can choose other models with different sizes and capabilities depending on your available RAM and GPU resources.
+# Larger models can provide better results but generally require more computational resources.
 
 # Important: Make sure you are in the root directory of the cloned repository before proceeding with the following steps.
 
@@ -58,7 +60,7 @@ Now that our documents are ready to be ingested and stored in ChromaDB, let's cr
 
 When you launch the application, you should see something similar to the following:
 
-![Create collection](docs/images/1_create_collection.png)
+![Create collection](docs/gifs/1_create_knowledge_base.gif)
 
 Let's focus on the **Knowledge Base** section in the sidebar.
 
@@ -78,7 +80,7 @@ Once you've configured these fields, click **Create/Load Knowledge Base**. The a
 
 Once our ChromaDB collection has been created or loaded, we can explore and manage its contents through the **Knowledge Base** tab.
 
-[Knowledge Base Tab Demo](docs/videos/1_knowledge_base_tab.mp4)
+![Knowledge Base Tab Demo](docs/gifs/2_knowledge_base_demo.gif)
 
 Here, we can inspect the stored document chunks, filter them by source, review their content, and perform semantic searches to retrieve chunks relevant to a given query. We can also delete individual chunks or remove all chunks associated with a specific document source.
 
@@ -90,7 +92,7 @@ In addition to configuring the knowledge base, we can customize how the LLM beha
 
 For this purpose, I've included a sample instructions file at `config/instructions.md`, which you can use as a starting point. In the sidebar, the **Instructions** section allows you to specify the path to your instructions file. You can also edit the instructions directly in the GUI and, if desired, save your changes to the file specified by that path.
 
-![Configure instructions, retrieval and model](docs/images/2_config_instructions_retrieval_model.png)
+![Configure instructions, retrieval and model](docs/gifs/3_config_instruct_retrieval_model.gif)
 
 We can also customize the retrieval configuration by selecting the number of document chunks to retrieve from ChromaDB. These chunks will be provided as context to the LLM when generating an answer. You can adjust this value in the **Retrieval** section of the sidebar.
 
@@ -108,7 +110,7 @@ For each query, the application builds a prompt containing three main components
 
 These components are combined into a single prompt and passed to the selected LLM through Ollama to generate a context-aware answer based on the retrieved information.
 
-[Ask a Question Demo](docs/videos/2_ask_a_question.mp4)
+![Ask a Question Demo](docs/gifs/4_ask_a_question_demo.gif)
 
 ## Future Work
 

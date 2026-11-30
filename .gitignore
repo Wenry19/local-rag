@@ -222,4 +222,5 @@ __marimo__/
 # Data and tmp
 data
 chroma_db
+docs/hr_videos
 tmp.txt
