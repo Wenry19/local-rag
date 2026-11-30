@@ -223,4 +223,6 @@ __marimo__/
 data
 chroma_db
 docs/hr_videos
+docs/hr_gifs
 tmp.txt
+gifs_aux.txt
